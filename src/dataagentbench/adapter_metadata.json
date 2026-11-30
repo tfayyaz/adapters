@@ -1,0 +1,30 @@
+[
+  {
+    "adapter_name": "dataagentbench",
+    "adapter_builders": ["Tahir Fayyaz (tahirfayyaz@gmail.com)"],
+    "original_benchmark": [
+      {
+        "split": "full",
+        "size": 104,
+        "harness": "agent",
+        "supported_agents": ["claude-code", "codex", "dab-react"],
+        "adaptable": true,
+        "notes": "104 queries over 17 datasets at ucbepic/DataAgentBench@ac11ab6. The paper runs Claude-Sonnet-4.6 on Claude Code, GPT-5.5 on Codex and Gemini-3.1-Pro on DAB's own ReAct agent (common_scaffold/DataAgent.py); agent versions are not stated. Only the ReAct agent is in the DAB repo."
+      }
+    ],
+    "harbor_adapter": [
+      {
+        "split": "full",
+        "adapted_benchmark_size": 104,
+        "parity_benchmark_size": null,
+        "parity_sampling_rate": null,
+        "registry_benchmark_size": null,
+        "added_agents": ["None"],
+        "parity_matching_agents": [],
+        "parity_unmatching_agents": null,
+        "parity_costs": null,
+        "notes": "Parity not run yet. Three prompt settings (--setting desc-hints | desc-only | question-only) match the paper's main experiment and two ablations; desc-hints is the default and the registry dataset. DAB's ReAct agent is not adapted: Harbor's claude-code and codex agents correspond to the paper's Claude Code and Codex runs."
+      }
+    ]
+  }
+]

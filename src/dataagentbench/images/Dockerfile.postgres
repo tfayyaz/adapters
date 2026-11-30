@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1
+# One DAB PostgreSQL database, restored from its pg_dump at build time (as LiveSQLBench-CLI's
+# per-database images do), so a trial starts in seconds. Built on the worker, never pushed.
+# The dump is bind-mounted for the restore only, so it is not kept in an image layer, and
+# PGDATA is outside the base image's VOLUME, so the restored data stays in the image. Each
+# trial's container writes to its own copy-on-write layer: changes never reach the next trial.
+# PostgreSQL 17.7, the version DAB's experiments used (its README: 17.5 or newer; dumps from pg_dump 17).
+# Read-only, as DAB's query_db (default_transaction_read_only=on): remote clients may connect only
+# as `dab_reader`, which has SELECT only and default_transaction_read_only=on; the postgres
+# superuser is reachable only from inside this container (the build and the healthcheck).
+FROM postgres:17.7
+ARG DB_NAME
+ARG SQL_FILE=dump.sql
+ENV PGDATA=/var/lib/postgresql/dab DAB_DB_NAME=${DB_NAME}
+RUN --mount=type=bind,source=.,target=/seed \
+    mkdir -p "$PGDATA" && chown postgres:postgres "$PGDATA" && chmod 700 "$PGDATA" \
+    && gosu postgres initdb -D "$PGDATA" --auth-local=trust --auth-host=trust >/dev/null \
+    && echo "listen_addresses = '*'" >> "$PGDATA/postgresql.conf" \
+    && echo "host all dab_reader all trust" >> "$PGDATA/pg_hba.conf" \
+    && gosu postgres pg_ctl -D "$PGDATA" -o "-c listen_addresses=''" -w start >/dev/null \
+    && gosu postgres createdb "$DB_NAME" \
+    && gosu postgres psql -q -v ON_ERROR_STOP=0 -d "$DB_NAME" -f "/seed/$SQL_FILE" > /tmp/restore.log 2>&1; \
+    echo "restore errors: $(grep -c ERROR /tmp/restore.log || true)"; grep -m5 ERROR /tmp/restore.log || true; \
+    gosu postgres psql -At -d "$DB_NAME" -c "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')" > /tmp/n \
+    && echo "tables: $(cat /tmp/n)" && test "$(cat /tmp/n)" -gt 0 \
+    && gosu postgres psql -q -v ON_ERROR_STOP=1 -d "$DB_NAME" \
+         -c "CREATE ROLE dab_reader LOGIN" \
+         -c "ALTER ROLE dab_reader SET default_transaction_read_only = on" \
+         -c "REVOKE ALL ON DATABASE \"$DB_NAME\" FROM PUBLIC" \
+         -c "GRANT CONNECT ON DATABASE \"$DB_NAME\" TO dab_reader" \
+         -c "DO \$\$ DECLARE s text; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema' LOOP EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM PUBLIC', s); EXECUTE format('GRANT USAGE ON SCHEMA %I TO dab_reader', s); EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO dab_reader', s); END LOOP; END \$\$" \
+    && gosu postgres pg_ctl -D "$PGDATA" -m fast -w stop >/dev/null
+USER postgres
+HEALTHCHECK --interval=3s --timeout=3s --start-period=10s --retries=40 CMD pg_isready -q -h 127.0.0.1 -d "$DAB_DB_NAME"
+CMD ["postgres", "-D", "/var/lib/postgresql/dab"]

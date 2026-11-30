@@ -1,0 +1,50 @@
+[
+  {
+    "adapter_name": "dataagentbench",
+    "agent": "claude-code",
+    "model": "anthropic/claude-sonnet-4-6",
+    "date": null,
+    "adapted_benchmark_size": 104,
+    "parity_benchmark_size": null,
+    "number_of_runs": 5,
+    "notes": "Planned, not run. The original side is the DAB paper's main experiment (desc + hints, Claude Code harness, pass@1 over 5 trials per query); its per-run scores are not published, so original_runs is empty until DAB's side is re-run.",
+    "original_parity_repo": "https://github.com/ucbepic/DataAgentBench",
+    "adapter_pr": null,
+    "dataset_pr": null,
+    "parity_pr": null,
+    "metrics": [
+      {
+        "benchmark_name": "DataAgentBench",
+        "metric": "pass@1",
+        "original": "48% (paper, n=5)",
+        "harbor": null,
+        "original_runs": [],
+        "harbor_runs": []
+      }
+    ]
+  },
+  {
+    "adapter_name": "dataagentbench",
+    "agent": "codex",
+    "model": "openai/gpt-5.5",
+    "date": null,
+    "adapted_benchmark_size": 104,
+    "parity_benchmark_size": null,
+    "number_of_runs": 5,
+    "notes": "Planned, not run. The original side is the DAB paper's main experiment (desc + hints, Codex harness, pass@1 over 5 trials per query); its per-run scores are not published, so original_runs is empty until DAB's side is re-run.",
+    "original_parity_repo": "https://github.com/ucbepic/DataAgentBench",
+    "adapter_pr": null,
+    "dataset_pr": null,
+    "parity_pr": null,
+    "metrics": [
+      {
+        "benchmark_name": "DataAgentBench",
+        "metric": "pass@1",
+        "original": "57% (paper, n=5)",
+        "harbor": null,
+        "original_runs": [],
+        "harbor_runs": []
+      }
+    ]
+  }
+]

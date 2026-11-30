@@ -1,0 +1,6 @@
+# One DAB dataset's SQLite and DuckDB files under /data/<dataset>, used once by images.py to fill a
+# named volume (dataagentbench-<dataset>-files-<commit>) that each task mounts read-only at
+# /data/<dataset>. Built and used on the worker only, never pushed.
+FROM busybox:1.37
+ARG DATASET
+COPY . /data/${DATASET}/

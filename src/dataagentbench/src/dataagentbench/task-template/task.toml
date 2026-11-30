@@ -1,0 +1,53 @@
+schema_version = "1.4"
+artifacts = ["/app/answer.txt"]
+
+[task]
+name = "ucbepic/dataagentbench__{{TASK_NAME}}"
+version = "1.0.0"
+description = "DataAgentBench {{DATASET}} query {{QUERY}} on its original databases ({{ENGINES}}), setting {{SETTING}}"
+authors = [
+  { name = "Ruiying Ma" },
+  { name = "Shreya Shankar" },
+  { name = "Ruiqi Chen" },
+  { name = "Yiming Lin" },
+  { name = "Sepanta Zeighami" },
+  { name = "Rajoshi Ghosh" },
+  { name = "Abhinav Gupta" },
+  { name = "Anushrut Gupta" },
+  { name = "Tanmai Gopal" },
+  { name = "Aditya G. Parameswaran" },
+]
+keywords = ["data-agent", "dataagentbench", "{{DATASET}}", "{{SETTING}}"]
+
+[metadata]
+difficulty = "hard"
+category = "data-analysis"
+source = "https://github.com/ucbepic/DataAgentBench"
+source_commit = "{{UPSTREAM_COMMIT}}"
+dataset = "{{DATASET}}"
+query = "{{QUERY}}"
+setting = "{{SETTING}}"
+original_engines = "{{ENGINES}}"
+database_images = "{{IMAGES}}"
+
+[verifier]
+# Separate verifier (tests/Dockerfile): only /app/answer.txt is copied in, and the query's
+# upstream validate.py scores it. No database access is needed.
+timeout_sec = 120.0
+environment_mode = "separate"
+collect = []
+
+[agent]
+# DAB's tools time out after 600 s per call and its agent stops after 100 iterations; Harbor
+# limits the whole agent run instead.
+timeout_sec = 3600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

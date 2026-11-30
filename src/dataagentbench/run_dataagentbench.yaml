@@ -1,0 +1,23 @@
+# Reference config for the full adapted dataset. Build the database images first:
+#   uv run dataagentbench-images --datasets <dataset> ...
+# then generate the tasks (uv run dataagentbench) and run:
+#   harbor run -c src/dataagentbench/run_dataagentbench.yaml
+jobs_dir: jobs
+n_attempts: 1
+timeout_multiplier: 1.0
+orchestrator:
+  type: local
+  n_concurrent_trials: 4
+  quiet: false
+environment:
+  type: docker
+  delete: true
+agents:
+  - name: oracle
+  # Parity agents (the paper runs 5 trials per query: set n_attempts: 5):
+  # - name: claude-code
+  #   model_name: anthropic/claude-sonnet-4-6
+  # - name: codex
+  #   model_name: openai/gpt-5.5
+datasets:
+  - path: datasets/dataagentbench

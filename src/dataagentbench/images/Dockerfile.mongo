@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+# One DAB MongoDB database, restored from its mongodump at build time, so a trial starts in
+# seconds. Built on the worker, never pushed. The dump folder is bind-mounted for the restore
+# only, and the data directory is outside the base image's VOLUMEs (/data/db, /data/configdb),
+# so the restored data stays in the image; each trial writes to its own copy-on-write layer.
+# MongoDB 8.2.1, the version DAB's experiments used.
+# Read-only: mongod runs with --auth and the only user, `dab_reader` (password `dab_reader`), has the
+# readAnyDatabase role. DAB's query_db only issues find(); this enforces the same on the server.
+FROM mongo:8.2.1
+RUN --mount=type=bind,source=.,target=/seed \
+    mkdir -p /data/dab && chown -R mongodb:mongodb /data/dab \
+    && gosu mongodb mongod --dbpath /data/dab --bind_ip 127.0.0.1 --fork --logpath /tmp/mongod.log \
+    && mongorestore --quiet --dir /seed \
+    && mongosh --quiet --eval 'db.adminCommand({listDatabases: 1}).databases.filter(d => !["admin","config","local"].includes(d.name)).forEach(d => print(d.name, db.getSiblingDB(d.name).getCollectionNames().join(",")))' \
+    && mongosh --quiet --eval 'db.getSiblingDB("admin").createUser({user: "dab_reader", pwd: "dab_reader", roles: [{role: "readAnyDatabase", db: "admin"}]})' \
+    && gosu mongodb mongod --dbpath /data/dab --shutdown
+USER mongodb
+HEALTHCHECK --interval=3s --timeout=3s --start-period=10s --retries=40 CMD mongosh --quiet --eval "db.adminCommand('ping').ok" | grep -q 1
+CMD ["mongod", "--dbpath", "/data/dab", "--bind_ip_all", "--auth"]
